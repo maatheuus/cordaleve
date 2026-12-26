@@ -1,6 +1,5 @@
 {
   "name": "CordaLeve",
   "description": "Rastreador leve de pulo de corda com detecção local por câmera (64×48 px) e acelerômetro no bolso, economia de bateria OLED e histórico offline no aparelho.",
-  "requestFramePermissions": ["camera"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "requestFramePermissions": ["camera"]
 }
