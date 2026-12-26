@@ -14,6 +14,13 @@ export interface WorkoutPlan {
   hiitRestSec: number;
 }
 
+export interface WorkoutPlanPreset {
+  id: string;
+  label: string;
+  subtitle: string;
+  apply: Partial<WorkoutPlan> & { type: WorkoutPlanType };
+}
+
 export const PLAN_LIMITS = {
   goalMinutes: { min: 1, max: 90, step: 1 },
   goalJumps: { min: 50, max: 10000, step: 50 },
@@ -31,6 +38,57 @@ export const DEFAULT_WORKOUT_PLAN: WorkoutPlan = {
   hiitWorkSec: 60,
   hiitRestSec: 30,
 };
+
+export const WORKOUT_PLAN_PRESETS: readonly WorkoutPlanPreset[] = [
+  {
+    id: 'warmup-3m',
+    label: 'Aquecimento',
+    subtitle: '3 min',
+    apply: { type: 'goal', goalMetric: 'time', goalMinutes: 3 },
+  },
+  {
+    id: 'sprint-500',
+    label: '500 pulos',
+    subtitle: 'Volume',
+    apply: { type: 'goal', goalMetric: 'jumps', goalJumps: 500 },
+  },
+  {
+    id: 'tabata',
+    label: 'Tabata',
+    subtitle: '8×20s/10s',
+    apply: { type: 'hiit', hiitRounds: 8, hiitWorkSec: 20, hiitRestSec: 10 },
+  },
+  {
+    id: 'hiit-classic',
+    label: 'HIIT Clássico',
+    subtitle: '5×1m/30s',
+    apply: { type: 'hiit', hiitRounds: 5, hiitWorkSec: 60, hiitRestSec: 30 },
+  },
+  {
+    id: 'endurance-15m',
+    label: 'Endurance',
+    subtitle: '15 min',
+    apply: { type: 'goal', goalMetric: 'time', goalMinutes: 15 },
+  },
+];
+
+export function isPlanMatchingPreset(plan: WorkoutPlan, preset: WorkoutPlanPreset): boolean {
+  if (plan.type !== preset.apply.type) return false;
+  if (plan.type === 'goal') {
+    if (plan.goalMetric !== preset.apply.goalMetric) return false;
+    return plan.goalMetric === 'time'
+      ? plan.goalMinutes === preset.apply.goalMinutes
+      : plan.goalJumps === preset.apply.goalJumps;
+  }
+  if (plan.type === 'hiit') {
+    return (
+      plan.hiitRounds === preset.apply.hiitRounds &&
+      plan.hiitWorkSec === preset.apply.hiitWorkSec &&
+      plan.hiitRestSec === preset.apply.hiitRestSec
+    );
+  }
+  return true;
+}
 
 export function isWorkoutPlanType(value: unknown): value is WorkoutPlanType {
   return value === 'free' || value === 'goal' || value === 'hiit';

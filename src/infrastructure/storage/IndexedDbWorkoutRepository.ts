@@ -107,6 +107,33 @@ export const indexedDbWorkoutRepository: IWorkoutRepository = {
     }
   },
 
+  async saveMany(sessions: readonly WorkoutSession[]): Promise<void> {
+    const cleanList = sessions
+      .map(sanitizeWorkoutSession)
+      .filter((item): item is WorkoutSession => item !== null);
+    if (cleanList.length === 0) return;
+
+    try {
+      const db = await openDatabase();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_SESSIONS, 'readwrite');
+        const store = tx.objectStore(STORE_SESSIONS);
+        for (const item of cleanList) {
+          store.put(item);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      const current = readFallbackSessions();
+      const byId = new Map<string, WorkoutSession>();
+      for (const s of current) byId.set(s.id, s);
+      for (const s of cleanList) byId.set(s.id, s);
+      const merged = Array.from(byId.values()).sort((a, b) => b.startedAt - a.startedAt);
+      writeStorageItem(KEY_FALLBACK_SESSIONS, JSON.stringify(merged));
+    }
+  },
+
   async deleteById(id: string): Promise<void> {
     try {
       const db = await openDatabase();

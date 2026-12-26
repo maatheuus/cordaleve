@@ -7,6 +7,7 @@ import {
 } from '../../domain/detection/types';
 import {
   AppSettings,
+  PACER_BPM_OPTIONS,
   sanitizeAppSettings,
   ThemeMode,
 } from '../../domain/settings/AppSettings';
@@ -30,6 +31,10 @@ interface SettingsStoreState {
   toggleVoice: () => void;
   toggleHandGestures: () => void;
   toggleDiagnosticsDefault: () => void;
+  setPacerBpm: (pacerBpm: number) => void;
+  cyclePacerBpm: () => void;
+  setWeeklyGoalDays: (weeklyGoalDays: number) => void;
+  setWeightKg: (weightKg: number | null) => void;
   setPlan: (plan: WorkoutPlan) => void;
   saveCalibration: (mode: DetectionMode, data: CalibrationData) => void;
   clearCalibration: (mode: DetectionMode) => void;
@@ -122,6 +127,35 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
         ...state.settings,
         showDiagnosticsDefault: !state.settings.showDiagnosticsDefault,
       }),
+    })),
+
+  setPacerBpm: (pacerBpm) =>
+    set((state) => ({
+      settings: persistAndSync({ ...state.settings, pacerBpm }),
+    })),
+
+  cyclePacerBpm: () =>
+    set((state) => {
+      const currentIdx = PACER_BPM_OPTIONS.indexOf(
+        state.settings.pacerBpm as (typeof PACER_BPM_OPTIONS)[number]
+      );
+      const nextBpm =
+        currentIdx === -1
+          ? PACER_BPM_OPTIONS[1]
+          : PACER_BPM_OPTIONS[(currentIdx + 1) % PACER_BPM_OPTIONS.length];
+      return {
+        settings: persistAndSync({ ...state.settings, pacerBpm: nextBpm }),
+      };
+    }),
+
+  setWeeklyGoalDays: (weeklyGoalDays) =>
+    set((state) => ({
+      settings: persistAndSync({ ...state.settings, weeklyGoalDays }),
+    })),
+
+  setWeightKg: (weightKg) =>
+    set((state) => ({
+      settings: persistAndSync({ ...state.settings, weightKg }),
     })),
 
   setPlan: (plan) =>

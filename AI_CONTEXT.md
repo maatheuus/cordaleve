@@ -11,7 +11,12 @@
   - Validação de periodicidade (3 picos consecutivos entre `250 ms` e `750 ms` com baixo coeficiente de variação).
   - Histerese temporal baseada em `performance.now()`: `idle` → `jumping` → `paused` (`>1,2 s` sem pico, descontando cauda ociosa) → `idle` (`>2,5 s`, fechando a série `JumpSet`).
 - **Estruturas de Treino (`WorkoutPlan`)**:
-  - `free` (Livre), `goal` (Meta por minutos ativos ou número de pulos) e `hiit` (Rounds configuráveis de trabalho ativo + descanso).
+  - `free` (Livre), `goal` (Meta por minutos ativos ou número de pulos) e `hiit` (Rounds configuráveis de trabalho ativo + descanso), além de templates rápidos de 1 toque (`Aquecimento 3m`, `500 pulos`, `Tabata 8×20s/10s`, `HIIT Clássico`, `Endurance 15m`).
+- **Ergonomia, Análise e Backup Local**:
+  - **Trava de Toque OLED (`PocketTouchLockOverlay`)**: Cortina `#000000` pura durante o treino (destrava segurando 1,5 s) para evitar cliques acidentais no bolso mantendo `WakeLock` e sensores ativos.
+  - **Metrônomo de Cadência (`useCadencePacer`)**: Pulso sonoro Web Audio opcional (`110`, `130`, `150`, `170 BPM`) ajustável nos Ajustes ou ao vivo durante o treino.
+  - **Recordes Pessoais (`PersonalRecordsService`), Calorias (`CalorieEstimator`) e Fadiga**: Detecção automática de PRs em relação ao histórico anterior, cálculo de kcal via METs reais por cadência (com peso corporal opcional salvo apenas localmente) e análise de consistência/fadiga entre séries.
+  - **Exportação de Captura PNG (`1080p`) e Backup JSON**: Renderização Canvas 2D local (`4:5` e `9:16` em temas OLED/Claro) com Web Share/Clipboard/Download, além de exportação CSV/JSON e restauração JSON deduplicada e sanitizada.
 
 ---
 
@@ -34,28 +39,32 @@ O código segue **Domain-Driven Design (DDD)** e **Clean Architecture**, dividid
 src/
 ├── domain/                  # Regras de negócio puras (zero dependências de React, DOM ou Storage)
 │   ├── shared/              # Guards, clamping numérico, sanitização de IDs/notas e CSPRNG UUID
+│   ├── navigation/          # AppRoute (parser/serializer de rotas/query params, breadcrumbs e títulos)
 │   ├── detection/           # Subdomínio de Processamento de Sinal e Detecção
 │   │   ├── types.ts         # Tipos de domínio e validação de CalibrationData
 │   │   └── services/        # SignalFilter, DriftGuard, PeriodicityClassifier, HandGestureClassifier, JumpEngine
 │   ├── workout/             # Subdomínio de Treinos, Séries, HIIT e Estatísticas
 │   │   ├── entities/        # WorkoutSession, JumpSet, ActiveCheckpoint + factories e sanitizers
-│   │   ├── value-objects/   # WorkoutPlan + limites e cálculos de progresso
-│   │   ├── services/        # HiitStateMachine, WorkoutStatsService
+│   │   ├── value-objects/   # WorkoutPlan (+ presets), WorkoutCaptureSpec (4:5 & 9:16)
+│   │   ├── services/        # HiitStateMachine, WorkoutStatsService, WorkoutTextFormatter,
+│   │   │                    # CalorieEstimator (METs), PersonalRecordsService (PRs)
 │   │   └── repositories/    # Contratos IWorkoutRepository e ICheckpointRepository
 │   └── settings/            # Subdomínio de Preferências (AppSettings + sanitizeAppSettings)
 ├── infrastructure/          # Adaptadores concretos para APIs do navegador e persistência
+│   ├── navigation/          # urlRouterAdapter (History API pushState/replaceState/popstate + depth)
 │   ├── storage/             # safeJson (anti-Prototype Pollution), IndexedDB e LocalStorage repositories
-│   ├── export/              # WorkoutExporter (CSV com proteção contra Formula Injection + JSON)
+│   ├── export/              # WorkoutExporter (CSV/JSON), WorkoutBackupImporter (restore seguro),
+│   │                        # workoutCanvasRenderer (PNG 1080p), workoutImageShareAdapter
 │   ├── sensors/             # cameraMotionAdapter, pocketMotionAdapter, mediaPipeGestureAdapter
 │   ├── feedback/            # audioCueAdapter (Web Audio), speechAdapter (Web Speech), hapticAdapter
 │   └── theme/               # themeDomAdapter
 ├── application/             # Orquestração de casos de uso, estado global e hooks de aplicação
 │   ├── stores/              # Zustand: useSettingsStore, useWorkoutHistoryStore, useNavigationStore
 │   └── hooks/               # useWorkoutOrchestrator, useMotionSensorStream, useHandGestureLock,
-│                            # usePocketCountdown, useCalibrationSession
+│                            # usePocketCountdown, useCalibrationSession, useWorkoutScreenshot, useCadencePacer
 └── presentation/            # Interface React desacoplada, componentes pequenos e acessíveis
     ├── components/
-    │   ├── layout/          # AppHeader, MobileTabBar, OfflineBanner, AppErrorBoundary
+    │   ├── layout/          # AppHeader, BreadcrumbBar, MobileTabBar, OfflineBanner, AppErrorBoundary
     │   └── shared/          # DiagnosticsPanel, HoldToStopButton, PWAInstallButton, IOSInstallDialog
     ├── features/            # Telas divididas por feature: home/, workout/, calibration/, history/, summary/, settings/
     ├── formatters/          # workoutFormatters (datas, timers, rótulos de UI)

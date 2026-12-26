@@ -286,6 +286,23 @@ export function useWorkoutOrchestrator({
     return () => {
       window.clearInterval(uiTimer);
       window.clearInterval(checkpointTimer);
+      // Save progress automatically if user navigates away via Browser Back / OS gesture mid-workout
+      if (engineRef.current && !finishedRef.current) {
+        const current = engineRef.current.getSnapshot(performance.now());
+        if (hasMeaningfulActivity(current.activeMs, current.estimatedJumps)) {
+          onPersistCheckpointRef.current({
+            startedAt: sessionStartRef.current,
+            updatedAt: Date.now(),
+            mode,
+            activeMs: current.activeMs,
+            estimatedJumps: current.estimatedJumps,
+            pausesCount: current.pausesCount,
+            longestSetMs: current.longestSetMs,
+            sets: current.sets,
+            plan,
+          });
+        }
+      }
     };
   }, [countdownLeft, mode, plan]);
 

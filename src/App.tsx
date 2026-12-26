@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigationStore } from './application/stores/useNavigationStore';
 import { useWorkoutHistoryStore } from './application/stores/useWorkoutHistoryStore';
 import { AppHeader } from './presentation/components/layout/AppHeader';
+import { BreadcrumbBar } from './presentation/components/layout/BreadcrumbBar';
 import { MobileTabBar } from './presentation/components/layout/MobileTabBar';
 import { OfflineBanner } from './presentation/components/layout/OfflineBanner';
 import { CalibrationView } from './presentation/features/calibration/CalibrationView';
@@ -13,35 +14,38 @@ import { WorkoutView } from './presentation/features/workout/WorkoutView';
 
 export default function App() {
   const hydrateSessions = useWorkoutHistoryStore((s) => s.hydrateSessions);
-  const screen = useNavigationStore((s) => s.screen);
-  const tab = useNavigationStore((s) => s.tab);
-  const activeSummary = useNavigationStore((s) => s.activeSummary);
+  const route = useNavigationStore((s) => s.route);
+  const syncFromPopState = useNavigationStore((s) => s.syncFromPopState);
 
   useEffect(() => {
     void hydrateSessions();
   }, [hydrateSessions]);
 
-  if (screen === 'calibrate') {
-    return <CalibrationView />;
-  }
+  useEffect(() => {
+    const onPopState = () => {
+      syncFromPopState();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [syncFromPopState]);
 
-  if (screen === 'workout') {
+  if (route.kind === 'workout') {
     return <WorkoutView />;
-  }
-
-  if (screen === 'summary' && activeSummary) {
-    return <SummaryView />;
   }
 
   return (
     <div className="min-h-[100dvh] bg-[var(--bg)] text-[var(--text)] flex flex-col">
       <AppHeader />
 
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 pt-6 sm:pt-8">
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 pt-5 sm:pt-7">
         <OfflineBanner />
-        {tab === 'home' ? <HomeView /> : null}
-        {tab === 'history' ? <HistoryView /> : null}
-        {tab === 'settings' ? <SettingsView /> : null}
+        <BreadcrumbBar />
+
+        {route.kind === 'home' ? <HomeView /> : null}
+        {route.kind === 'history' ? <HistoryView /> : null}
+        {route.kind === 'settings' ? <SettingsView /> : null}
+        {route.kind === 'calibrate' ? <CalibrationView /> : null}
+        {route.kind === 'summary' ? <SummaryView /> : null}
       </main>
 
       <MobileTabBar />

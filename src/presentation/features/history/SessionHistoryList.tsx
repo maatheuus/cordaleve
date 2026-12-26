@@ -1,6 +1,11 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
+import {
+  HistoryFilterMode,
+  serializeRouteToUrl,
+} from '../../../domain/navigation/AppRoute';
 import { WorkoutSession } from '../../../domain/workout/entities/WorkoutSession';
+import { isPlainLeftClick } from '../../components/layout/BreadcrumbBar';
 import {
   formatPlanSummary,
   formatSessionDay,
@@ -11,6 +16,7 @@ import {
 interface SessionHistoryListProps {
   filtered: readonly WorkoutSession[];
   totalSessionsCount: number;
+  activeFilter: HistoryFilterMode;
   onSelectSession: (session: WorkoutSession) => void;
   onStartWorkout: () => void;
 }
@@ -18,6 +24,7 @@ interface SessionHistoryListProps {
 export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
   filtered,
   totalSessionsCount,
+  activeFilter,
   onSelectSession,
   onStartWorkout,
 }) => {
@@ -46,47 +53,63 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
   return (
     <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
       <ul className="divide-y divide-[var(--border)]">
-        {filtered.map((session) => (
-          <li key={session.id}>
-            <button
-              type="button"
-              onClick={() => onSelectSession(session)}
-              className="w-full min-h-[76px] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[var(--surface-subtle)]/60 transition-colors cursor-pointer"
-            >
-              <div className="min-w-0">
-                <p className="text-base font-semibold text-[var(--text)] truncate">
-                  {formatSessionDay(session.startedAt)}
-                  <span className="font-normal text-[var(--text-muted)]">
-                    {' '}
-                    · {formatTimeOfDay(session.startedAt)}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)] truncate">
-                  {formatPlanSummary(session.plan)}
-                  <span aria-hidden="true"> · </span>
-                  {session.mode === 'camera' ? 'Câmera leve' : 'No bolso'}
-                  <span aria-hidden="true"> · </span>
-                  {session.estimatedJumps} pulos
-                  {session.avgCadence > 0 ? (
-                    <>
-                      <span aria-hidden="true"> · </span>
-                      {session.avgCadence} pul/min
-                    </>
-                  ) : null}
-                </p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="text-right">
-                  <p className="font-mono-tabular text-lg font-bold text-[var(--text)]">
-                    {formatTimer(session.activeMs)}
+        {filtered.map((session) => {
+          const href = serializeRouteToUrl({
+            kind: 'summary',
+            sessionId: session.id,
+            origin: 'history',
+            historyFilter: activeFilter,
+            isNew: false,
+            captureOpen: false,
+            captureRatio: '4:5',
+            captureTheme: null,
+          });
+          return (
+            <li key={session.id}>
+              <a
+                href={href}
+                onClick={(e) => {
+                  if (!isPlainLeftClick(e)) return;
+                  e.preventDefault();
+                  onSelectSession(session);
+                }}
+                className="w-full min-h-[76px] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[var(--surface-subtle)]/60 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-base font-semibold text-[var(--text)] truncate">
+                    {formatSessionDay(session.startedAt)}
+                    <span className="font-normal text-[var(--text-muted)]">
+                      {' '}
+                      · {formatTimeOfDay(session.startedAt)}
+                    </span>
                   </p>
-                  <p className="text-xs text-[var(--text-muted)]">pulando</p>
+                  <p className="mt-1 text-xs text-[var(--text-muted)] truncate">
+                    {formatPlanSummary(session.plan)}
+                    <span aria-hidden="true"> · </span>
+                    {session.mode === 'camera' ? 'Câmera leve' : 'No bolso'}
+                    <span aria-hidden="true"> · </span>
+                    {session.estimatedJumps} pulos
+                    {session.avgCadence > 0 ? (
+                      <>
+                        <span aria-hidden="true"> · </span>
+                        {session.avgCadence} pul/min
+                      </>
+                    ) : null}
+                  </p>
                 </div>
-                <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" />
-              </div>
-            </button>
-          </li>
-        ))}
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="text-right">
+                    <p className="font-mono-tabular text-lg font-bold text-[var(--text)]">
+                      {formatTimer(session.activeMs)}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">pulando</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" />
+                </div>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

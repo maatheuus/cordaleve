@@ -6,7 +6,7 @@ import {
   isDetectionMode,
   sanitizeCalibrationData,
 } from '../detection/types';
-import { clampNumber, isRecord, toBoolean } from '../shared/guards';
+import { clampInt, clampNumber, isFiniteNumber, isRecord, toBoolean } from '../shared/guards';
 import {
   DEFAULT_WORKOUT_PLAN,
   sanitizeWorkoutPlan,
@@ -14,6 +14,16 @@ import {
 } from '../workout/value-objects/WorkoutPlan';
 
 export type ThemeMode = 'dark' | 'light';
+
+export const PACER_BPM_OPTIONS = [0, 110, 130, 150, 170] as const;
+export type PacerBpmOption = (typeof PACER_BPM_OPTIONS)[number];
+
+export const WEEKLY_GOAL_DAYS_OPTIONS = [2, 3, 4, 5, 6, 7] as const;
+
+export const WEIGHT_KG_LIMITS = {
+  min: 30,
+  max: 250,
+} as const;
 
 export interface AppSettings {
   theme: ThemeMode;
@@ -25,6 +35,9 @@ export interface AppSettings {
   voiceEnabled: boolean;
   handGesturesEnabled: boolean;
   showDiagnosticsDefault: boolean;
+  pacerBpm: number; // 0 = disabled, otherwise target jumps/min metronome
+  weeklyGoalDays: number; // 1..7 active days target over rolling 7 days
+  weightKg: number | null; // optional local-only weight for MET calorie estimation
   plan: WorkoutPlan;
   calibration: Partial<Record<DetectionMode, CalibrationData>>;
 }
@@ -53,6 +66,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceEnabled: true,
   handGesturesEnabled: false,
   showDiagnosticsDefault: false,
+  pacerBpm: 0,
+  weeklyGoalDays: 4,
+  weightKg: null,
   plan: DEFAULT_WORKOUT_PLAN,
   calibration: {},
 };
@@ -66,6 +82,17 @@ function sanitizePocketCountdown(value: unknown): number {
     return value;
   }
   return DEFAULT_SETTINGS.pocketCountdownSec;
+}
+
+function sanitizePacerBpm(value: unknown): number {
+  if (!isFiniteNumber(value) || value <= 0) return 0;
+  return clampInt(value, 80, 220, 0);
+}
+
+function sanitizeWeightKg(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (!isFiniteNumber(value) || value <= 0) return null;
+  return Number(clampNumber(value, WEIGHT_KG_LIMITS.min, WEIGHT_KG_LIMITS.max, 70).toFixed(1));
 }
 
 function sanitizeCalibrationMap(
@@ -122,6 +149,9 @@ export function sanitizeAppSettings(
       raw.showDiagnosticsDefault,
       DEFAULT_SETTINGS.showDiagnosticsDefault
     ),
+    pacerBpm: sanitizePacerBpm(raw.pacerBpm),
+    weeklyGoalDays: clampInt(raw.weeklyGoalDays, 1, 7, DEFAULT_SETTINGS.weeklyGoalDays),
+    weightKg: sanitizeWeightKg(raw.weightKg),
     plan: sanitizeWorkoutPlan(raw.plan),
     calibration: sanitizeCalibrationMap(raw.calibration),
   };

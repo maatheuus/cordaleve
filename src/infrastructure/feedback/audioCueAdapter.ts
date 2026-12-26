@@ -113,3 +113,15 @@ export function playCue(cue: CueType, enabled: boolean): void {
       break;
   }
 }
+
+/**
+ * Plays a short, low-fatigue percussive click for the cadence metronome/pacer.
+ */
+export function playPacerTick(isDownbeat: boolean, enabled: boolean): void {
+  if (!enabled) return;
+  if (isDownbeat) {
+    playTone(1180, 0.036, 0.11, 'triangle', 0);
+  } else {
+    playTone(880, 0.028, 0.075, 'sine', 0);
+  }
+}

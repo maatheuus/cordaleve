@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Download, Trash2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Download, Trash2, Upload } from 'lucide-react';
 import { useWorkoutHistoryStore } from '../../../application/stores/useWorkoutHistoryStore';
 import {
   exportSessionsCSV,
@@ -10,11 +10,49 @@ import { PWAInstallButton } from '../../components/shared/PWAInstallButton';
 export const DataPrivacySettingsCard: React.FC = () => {
   const sessions = useWorkoutHistoryStore((s) => s.sessions);
   const clearAllSessions = useWorkoutHistoryStore((s) => s.clearAllSessions);
+  const importBackupFile = useWorkoutHistoryStore((s) => s.importBackupFile);
+
   const [confirmClear, setConfirmClear] = useState(false);
+  const [importFeedback, setImportFeedback] = useState<{
+    tone: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleConfirmClear = async () => {
     await clearAllSessions();
     setConfirmClear(false);
+    setImportFeedback(null);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const { importedCount, skippedCount } = await importBackupFile(file);
+      if (importedCount > 0) {
+        const suffix =
+          skippedCount > 0 ? ` (${skippedCount} já existentes/ignorados)` : '';
+        setImportFeedback({
+          tone: 'success',
+          text: `${importedCount} ${
+            importedCount === 1 ? 'treino restaurado' : 'treinos restaurados'
+          } com sucesso${suffix}.`,
+        });
+      } else {
+        setImportFeedback({
+          tone: 'success',
+          text: 'Todos os treinos deste backup já estão salvos neste aparelho.',
+        });
+      }
+    } catch (err) {
+      setImportFeedback({
+        tone: 'error',
+        text: err instanceof Error ? err.message : 'Falha ao importar arquivo de backup.',
+      });
+    }
   };
 
   return (
@@ -37,6 +75,14 @@ export const DataPrivacySettingsCard: React.FC = () => {
           </p>
         </div>
 
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => void handleFileChange(e)}
+          className="hidden"
+        />
+
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
@@ -56,7 +102,27 @@ export const DataPrivacySettingsCard: React.FC = () => {
             <Download className="h-4 w-4" />
             <span>Exportar JSON</span>
           </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border)] px-4 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+          >
+            <Upload className="h-4 w-4" />
+            <span>Importar JSON</span>
+          </button>
         </div>
+
+        {importFeedback ? (
+          <p
+            className={`text-xs font-medium ${
+              importFeedback.tone === 'success'
+                ? 'text-[var(--active)]'
+                : 'text-[var(--danger)]'
+            }`}
+          >
+            {importFeedback.text}
+          </p>
+        ) : null}
 
         <div className="pt-4 border-t border-[var(--border)]">
           {confirmClear ? (

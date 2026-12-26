@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { useNavigationStore } from '../../../application/stores/useNavigationStore';
+import React, { useMemo } from 'react';
+import {
+  HistoryFilterMode,
+  useNavigationStore,
+} from '../../../application/stores/useNavigationStore';
 import { useWorkoutHistoryStore } from '../../../application/stores/useWorkoutHistoryStore';
-import { DetectionMode } from '../../../domain/detection/types';
 import {
   calculateSessionsTotals,
   getWeekComparison,
@@ -10,9 +12,7 @@ import { formatDurationLabel } from '../../formatters/workoutFormatters';
 import { SessionHistoryList } from './SessionHistoryList';
 import { WeekComparisonCard } from './WeekComparisonCard';
 
-type FilterMode = 'all' | DetectionMode;
-
-const FILTER_OPTIONS: ReadonlyArray<{ id: FilterMode; label: string }> = [
+const FILTER_OPTIONS: ReadonlyArray<{ id: HistoryFilterMode; label: string }> = [
   { id: 'all', label: 'Todos' },
   { id: 'camera', label: 'Câmera' },
   { id: 'pocket', label: 'Bolso' },
@@ -20,10 +20,12 @@ const FILTER_OPTIONS: ReadonlyArray<{ id: FilterMode; label: string }> = [
 
 export const HistoryView: React.FC = () => {
   const sessions = useWorkoutHistoryStore((s) => s.sessions);
+  const route = useNavigationStore((s) => s.route);
+  const setHistoryFilter = useNavigationStore((s) => s.setHistoryFilter);
   const openSessionSummary = useNavigationStore((s) => s.openSessionSummary);
   const startNewWorkout = useNavigationStore((s) => s.startNewWorkout);
 
-  const [filter, setFilter] = useState<FilterMode>('all');
+  const filter: HistoryFilterMode = route.kind === 'history' ? route.filter : 'all';
 
   const filtered = useMemo(
     () => (filter === 'all' ? sessions : sessions.filter((s) => s.mode === filter)),
@@ -65,7 +67,7 @@ export const HistoryView: React.FC = () => {
               type="button"
               role="tab"
               aria-selected={filter === item.id}
-              onClick={() => setFilter(item.id)}
+              onClick={() => setHistoryFilter(item.id)}
               className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 filter === item.id
                   ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
@@ -83,7 +85,8 @@ export const HistoryView: React.FC = () => {
       <SessionHistoryList
         filtered={filtered}
         totalSessionsCount={sessions.length}
-        onSelectSession={(s) => openSessionSummary(s, false)}
+        activeFilter={filter}
+        onSelectSession={(s) => openSessionSummary(s, { isNew: false, origin: 'history' })}
         onStartWorkout={startNewWorkout}
       />
     </div>

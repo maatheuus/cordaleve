@@ -3,7 +3,9 @@ import { Minus, Plus } from 'lucide-react';
 import {
   calculateHiitTotalSeconds,
   GoalMetric,
+  isPlanMatchingPreset,
   PLAN_LIMITS,
+  WORKOUT_PLAN_PRESETS,
   WorkoutPlan,
   WorkoutPlanType,
 } from '../../../domain/workout/value-objects/WorkoutPlan';
@@ -61,9 +63,10 @@ const Stepper: React.FC<StepperProps> = ({ label, valueLabel, onDec, onInc }) =>
 
 export const WorkoutPlanPicker: React.FC<WorkoutPlanPickerProps> = ({ plan, onChange }) => {
   const hiitTotalSec = calculateHiitTotalSeconds(plan);
+  const workStep = plan.hiitWorkSec < 60 ? 5 : 15;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <div
         className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border)]"
         role="tablist"
@@ -87,8 +90,30 @@ export const WorkoutPlanPicker: React.FC<WorkoutPlanPickerProps> = ({ plan, onCh
         ))}
       </div>
 
+      {/* 1-tap quick workout templates */}
+      <div className="flex flex-wrap gap-1.5" aria-label="Templates rápidos de treino">
+        {WORKOUT_PLAN_PRESETS.map((preset) => {
+          const active = isPlanMatchingPreset(plan, preset);
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => onChange({ ...plan, ...preset.apply })}
+              className={`min-h-[32px] inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'border-[var(--accent)] bg-[var(--surface-subtle)] text-[var(--text)] font-semibold'
+                  : 'border-[var(--border)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              <span>{preset.label}</span>
+              <span className="font-mono-tabular opacity-75">· {preset.subtitle}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {plan.type === 'goal' ? (
-        <div className="space-y-3">
+        <div className="space-y-3 pt-1">
           <div className="flex items-center gap-2">
             {GOAL_METRICS.map((m) => (
               <button
@@ -145,7 +170,7 @@ export const WorkoutPlanPicker: React.FC<WorkoutPlanPickerProps> = ({ plan, onCh
       ) : null}
 
       {plan.type === 'hiit' ? (
-        <div className="space-y-3">
+        <div className="space-y-3 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <Stepper
               label="Rounds"
@@ -169,13 +194,13 @@ export const WorkoutPlanPicker: React.FC<WorkoutPlanPickerProps> = ({ plan, onCh
               onDec={() =>
                 onChange({
                   ...plan,
-                  hiitWorkSec: Math.max(PLAN_LIMITS.hiitWorkSec.min, plan.hiitWorkSec - 15),
+                  hiitWorkSec: Math.max(PLAN_LIMITS.hiitWorkSec.min, plan.hiitWorkSec - workStep),
                 })
               }
               onInc={() =>
                 onChange({
                   ...plan,
-                  hiitWorkSec: Math.min(PLAN_LIMITS.hiitWorkSec.max, plan.hiitWorkSec + 15),
+                  hiitWorkSec: Math.min(PLAN_LIMITS.hiitWorkSec.max, plan.hiitWorkSec + workStep),
                 })
               }
             />

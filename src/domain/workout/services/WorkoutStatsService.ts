@@ -1,4 +1,4 @@
-import { WorkoutSession } from '../entities/WorkoutSession';
+import { JumpSet, WorkoutSession } from '../entities/WorkoutSession';
 
 const DAY_MS = 86_400_000;
 const SHORT_WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as const;
@@ -15,6 +15,7 @@ export interface WeeklyStats {
   weeklyActiveMs: number;
   weeklySessions: number;
   weeklyJumps: number;
+  activeDaysCount: number;
   buckets: DayBucket[];
   maxBucketMs: number;
 }
@@ -37,6 +38,21 @@ export interface WeekComparison {
   jumpsDeltaPct: number | null;
   sessionsDelta: number;
   cadenceDelta: number;
+}
+
+export interface SetAnalyticsItem {
+  id: string;
+  index: number;
+  durationMs: number;
+  jumps: number;
+  cadencePpm: number;
+  durationRatio: number;
+  isLongest: boolean;
+}
+
+export interface SessionFatigueSummary {
+  items: SetAnalyticsItem[];
+  cadenceDropPct: number | null;
 }
 
 export function getWeeklyStats(
@@ -83,14 +99,17 @@ export function getWeeklyStats(
   }
 
   let maxBucketMs = 60_000;
+  let activeDaysCount = 0;
   for (const b of buckets) {
     if (b.activeMs > maxBucketMs) maxBucketMs = b.activeMs;
+    if (b.activeMs > 0 || b.jumps > 0) activeDaysCount += 1;
   }
 
   return {
     weeklyActiveMs,
     weeklySessions,
     weeklyJumps,
+    activeDaysCount,
     buckets,
     maxBucketMs,
   };
@@ -198,4 +217,46 @@ export function calculateSessionsTotals(sessions: readonly WorkoutSession[]): {
     jumps,
     count: sessions.length,
   };
+}
+
+export function analyzeSessionSets(sets: readonly JumpSet[]): SessionFatigueSummary {
+  if (sets.length === 0) {
+    return { items: [], cadenceDropPct: null };
+  }
+
+  let maxDuration = 1;
+  let longestIdx = 0;
+  sets.forEach((s, idx) => {
+    if (s.durationMs > maxDuration) {
+      maxDuration = s.durationMs;
+      longestIdx = idx;
+    }
+  });
+
+  const items: SetAnalyticsItem[] = sets.map((s, idx) => ({
+    id: s.id,
+    index: idx + 1,
+    durationMs: s.durationMs,
+    jumps: s.jumps,
+    cadencePpm:
+      s.durationMs >= 2000 && s.jumps > 0
+        ? Math.round((s.jumps / (s.durationMs / 1000)) * 60)
+        : 0,
+    durationRatio: Math.min(1, Math.max(0.08, s.durationMs / maxDuration)),
+    isLongest: idx === longestIdx && sets.length > 1,
+  }));
+
+  let cadenceDropPct: number | null = null;
+  if (items.length >= 3) {
+    const valid = items.filter((i) => i.cadencePpm > 0);
+    if (valid.length >= 3) {
+      const first = valid[0].cadencePpm;
+      const last = valid[valid.length - 1].cadencePpm;
+      if (first > 0) {
+        cadenceDropPct = Math.round(((last - first) / first) * 100);
+      }
+    }
+  }
+
+  return { items, cadenceDropPct };
 }

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
+import { CheckCircle2, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
 import { useSettingsStore } from '../../../application/stores/useSettingsStore';
 import { useWorkoutHistoryStore } from '../../../application/stores/useWorkoutHistoryStore';
 import { getWeeklyStats } from '../../../domain/workout/services/WorkoutStatsService';
@@ -9,16 +9,18 @@ export const WeeklyProgressCard: React.FC = () => {
   const sessions = useWorkoutHistoryStore((s) => s.sessions);
   const voiceEnabled = useSettingsStore((s) => s.settings.voiceEnabled);
   const soundEnabled = useSettingsStore((s) => s.settings.soundEnabled);
+  const weeklyGoalDays = useSettingsStore((s) => s.settings.weeklyGoalDays);
   const toggleVoice = useSettingsStore((s) => s.toggleVoice);
   const toggleSound = useSettingsStore((s) => s.toggleSound);
 
   const weekly = useMemo(() => getWeeklyStats(sessions), [sessions]);
+  const hitWeeklyGoal = weekly.activeDaysCount >= weeklyGoalDays;
 
   return (
     <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-[var(--text-muted)]">
-          Tempo pulando nesta semana
+          Tempo pulando nos últimos 7 dias
         </p>
         <div className="flex items-center gap-1 shrink-0">
           <button
@@ -50,13 +52,13 @@ export const WeeklyProgressCard: React.FC = () => {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <span className="font-mono-tabular text-6xl sm:text-7xl font-bold tracking-tight text-[var(--accent)] leading-none">
           {formatTimer(weekly.weeklyActiveMs)}
         </span>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-muted)]">
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-[var(--text-muted)]">
         <span>
           <strong className="font-mono-tabular font-semibold text-[var(--text)]">
             {weekly.weeklySessions}
@@ -68,10 +70,23 @@ export const WeeklyProgressCard: React.FC = () => {
           <strong className="font-mono-tabular font-semibold text-[var(--text)]">
             {weekly.weeklyJumps.toLocaleString('pt-BR')}
           </strong>{' '}
-          pulos estimados
+          pulos
         </span>
         <span aria-hidden="true">·</span>
-        <span>Salvo no aparelho</span>
+        <span
+          className={`inline-flex items-center gap-1 font-medium ${
+            hitWeeklyGoal ? 'text-[var(--active)]' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          {hitWeeklyGoal ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : null}
+          <span>
+            Meta:{' '}
+            <strong className="font-mono-tabular text-[var(--text)]">
+              {weekly.activeDaysCount}/{weeklyGoalDays}
+            </strong>{' '}
+            dias
+          </span>
+        </span>
       </div>
 
       <div className="mt-7 pt-6 border-t border-[var(--border)]">
