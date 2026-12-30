@@ -13,3 +13,16 @@ createRoot(rootEl).render(
     <App />
   </AppErrorBoundary>
 );
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker
+      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      .then((registration) => {
+        void registration.update();
+      })
+      .catch(() => {
+        // Ignore service worker registration failures in restricted contexts
+      });
+  });
+}

@@ -1,0 +1,97 @@
+{
+  "id": "/",
+  "name": "CordaLeve — Rastreador de Pulo de Corda",
+  "short_name": "CordaLeve",
+  "description": "Rastreador leve de pulo de corda com detecção local por câmera e acelerômetro no bolso, economia de bateria OLED e histórico offline.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/media/pwa-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Painel principal do CordaLeve no desktop"
+    },
+    {
+      "src": "/media/pwa-mobile.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Acompanhamento de treinos no celular com tela OLED"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Iniciar treino",
+      "short_name": "Treinar",
+      "description": "Começar um novo treino de pular corda imediatamente",
+      "url": "/treinar",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Histórico",
+      "short_name": "Histórico",
+      "description": "Ver treinos anteriores, recordes pessoais e evolução semanal",
+      "url": "/historico",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ajustes",
+      "short_name": "Ajustes",
+      "description": "Configurar tema OLED, câmera, metrônomo e backup local",
+      "url": "/ajustes",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

@@ -26,7 +26,7 @@
 - **Estado Global**: Zustand (`zustand`) com seletores granulares
 - **Visão Computacional Opcional**: `@mediapipe/tasks-vision` (carregado sob demanda via `import()` dinâmico)
 - **Persistência Local**: IndexedDB (`cordaleve-db`) com fallback validado em `localStorage`
-- **PWA / Offline**: `vite-plugin-pwa` (Workbox)
+- **PWA / Offline**: Manifest estático (`public/manifest.webmanifest`) + Service Worker próprio com versionamento por build (`public/sw.js`, registrado apenas em produção) + captura pré-hidratação (`public/pwa-init.js`)
 - **Package Manager**: **Yarn** (`yarn.lock`)
 
 ---
@@ -65,7 +65,7 @@ src/
 └── presentation/            # Interface React desacoplada, componentes pequenos e acessíveis
     ├── components/
     │   ├── layout/          # AppHeader, BreadcrumbBar, MobileTabBar, OfflineBanner, AppErrorBoundary
-    │   └── shared/          # DiagnosticsPanel, HoldToStopButton, PWAInstallButton, IOSInstallDialog
+    │   └── shared/          # DiagnosticsPanel, HoldToStopButton, InstallAppButton, PWAInstallButton, IOSInstallDialog
     ├── features/            # Telas divididas por feature: home/, workout/, calibration/, history/, summary/, settings/
     ├── formatters/          # workoutFormatters (datas, timers, rótulos de UI)
     └── hooks/               # Hooks de plataforma UI: useWakeLock, useOnlineStatus, usePWAInstall
@@ -80,8 +80,8 @@ src/
 
 ## 4. Security & Privacy Guidelines
 - **Content Security Policy (CSP) & Security Headers**:
-  - Definidos em `vite.config.ts` (dev/preview) e `public/_headers` (produção).
-  - Nenhum `<script>` inline em `index.html` (inicialização de tema isolada em `/public/theme-init.js`), permitindo `script-src` sem `'unsafe-inline'` em produção.
+  - Definidos em `vite.config.ts` (dev/preview), `vercel.json` (Vercel) e `public/_headers` (Cloudflare Pages/Netlify).
+  - Nenhum `<script>` inline em `index.html` (inicialização de tema isolada em `/public/theme-init.js` e captura pré-hidratação de `beforeinstallprompt` em `/public/pwa-init.js`), permitindo `script-src` sem `'unsafe-inline'` em produção.
   - `Permissions-Policy` restringe explicitamente `microphone=()`, `geolocation=()`, `payment=()`, `usb=()`, habilitando apenas `camera=(self)`, `accelerometer=(self)` e `gyroscope=(self)`.
 - **Validação de Fronteira & Anti-Prototype Pollution**:
   - Todo dado lido de `localStorage` ou `IndexedDB` passa por `safeJsonParse` (removendo `__proto__`, `constructor`, `prototype`) e pelos sanitizadores do domínio (`sanitizeAppSettings`, `sanitizeWorkoutSession`, `sanitizeCheckpoint`, `sanitizeWorkoutPlan`).

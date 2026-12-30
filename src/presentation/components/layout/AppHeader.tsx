@@ -3,7 +3,7 @@ import { Moon, Sun } from 'lucide-react';
 import { AppTab, useNavigationStore } from '../../../application/stores/useNavigationStore';
 import { useSettingsStore } from '../../../application/stores/useSettingsStore';
 import { getActiveTabForRoute } from '../../../domain/navigation/AppRoute';
-import { PWAInstallButton } from '../shared/PWAInstallButton';
+import { InstallAppButton } from '../shared/InstallAppButton';
 import { isPlainLeftClick } from './BreadcrumbBar';
 
 const NAV_ITEMS: ReadonlyArray<{ id: AppTab; label: string; href: string }> = [
@@ -64,9 +64,7 @@ export const AppHeader: React.FC = () => {
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="hidden md:block">
-            <PWAInstallButton compact />
-          </div>
+          <InstallAppButton compact />
           <button
             type="button"
             onClick={toggleTheme}

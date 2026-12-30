@@ -1,9 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { defineConfig } from 'vite';
-import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig, Plugin } from 'vite';
 
 const BASE_SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -47,121 +47,68 @@ const DEV_CSP = [
   "form-action 'self'",
 ].join('; ');
 
+function computeBuildCacheVersion(distDir: string): string {
+  const hash = crypto.createHash('sha256');
+  const assetsDir = path.join(distDir, 'assets');
+
+  if (fs.existsSync(assetsDir)) {
+    const entries = fs.readdirSync(assetsDir).sort();
+    for (const entry of entries) {
+      hash.update(entry);
+    }
+  }
+
+  const indexPath = path.join(distDir, 'index.html');
+  if (fs.existsSync(indexPath)) {
+    hash.update(fs.readFileSync(indexPath));
+  }
+
+  const manifestPath = path.join(distDir, 'manifest.webmanifest');
+  if (fs.existsSync(manifestPath)) {
+    hash.update(fs.readFileSync(manifestPath));
+  }
+
+  return hash.digest('hex').slice(0, 12);
+}
+
+function pwaHeadersAndSwVersionPlugin(): Plugin {
+  return {
+    name: 'cordaleve-pwa-sw-version',
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url || '').split('?')[0];
+        if (pathname === '/sw.js') {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        } else if (pathname === '/manifest.webmanifest') {
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+        }
+        next();
+      });
+    },
+    closeBundle(error?: Error): void {
+      if (error) {
+        return;
+      }
+      const distDir = path.resolve(import.meta.dirname, 'dist');
+      const swPath = path.join(distDir, 'sw.js');
+      if (!fs.existsSync(swPath)) {
+        return;
+      }
+      const buildVersion = computeBuildCacheVersion(distDir);
+      const swSource = fs.readFileSync(swPath, 'utf8');
+      const versionedSw = swSource.replace(/__SW_CACHE_VERSION__/g, buildVersion);
+      fs.writeFileSync(swPath, versionedSw, 'utf8');
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-      VitePWA({
-        registerType: 'autoUpdate',
-        includeAssets: [
-          'theme-init.js',
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-        ],
-        manifest: {
-          id: '/',
-          name: 'CordaLeve — Pular Corda',
-          short_name: 'CordaLeve',
-          description:
-            'Rastreador leve de pulo de corda com detecção local por câmera e acelerômetro no bolso.',
-          theme_color: '#000000',
-          background_color: '#000000',
-          display: 'standalone',
-          orientation: 'portrait',
-          start_url: '/',
-          scope: '/',
-          lang: 'pt-BR',
-          icons: [
-            {
-              src: '/pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: '/pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: '/pwa-maskable-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
-            },
-          ],
-        },
-        workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'gstatic-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'mediapipe-wasm-cache',
-                expiration: {
-                  maxEntries: 20,
-                  maxAgeSeconds: 60 * 60 * 24 * 90,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/storage\.googleapis\.com\/mediapipe-models\/hand_landmarker\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'mediapipe-hand-model-cache',
-                expiration: {
-                  maxEntries: 4,
-                  maxAgeSeconds: 60 * 60 * 24 * 90,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-          ],
-        },
-        devOptions: {
-          enabled: true,
-          type: 'module',
-        },
-      }),
+      pwaHeadersAndSwVersionPlugin(),
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
